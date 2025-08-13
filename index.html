@@ -1,0 +1,64 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Meal Planner</title>
+<style>
+body { font-family: sans-serif; padding: 1em; }
+textarea, input, button { margin: 0.5em 0; }
+</style>
+</head>
+<body>
+<h1>Meal Planner</h1>
+
+<h3>Add Recipe by URL</h3>
+<input id="recipeUrl" type="text" placeholder="Enter recipe URL" style="width:80%">
+<button onclick="fetchRecipe()">Fetch From URL</button>
+
+<h3>Pantry Items (skip these in shopping list)</h3>
+<textarea id="pantryItems" rows="3" style="width:80%"></textarea>
+<button onclick="savePantry()">Save Pantry</button>
+
+<h3>Shopping List</h3>
+<ul id="shoppingList"></ul>
+
+<script>
+const pantryKey = "pantryItems";
+let pantryList = JSON.parse(localStorage.getItem(pantryKey)) || [
+  "salt","pepper","olive oil","vegetable oil","paprika","oregano","basil",
+  "cumin","sugar","garlic powder","onion powder","chili powder","thyme",
+  "rosemary","coriander","cinnamon","nutmeg"
+];
+document.getElementById("pantryItems").value = pantryList.join(", ");
+
+function savePantry(){
+  pantryList = document.getElementById("pantryItems").value.split(",").map(s=>s.trim().toLowerCase()).filter(Boolean);
+  localStorage.setItem(pantryKey, JSON.stringify(pantryList));
+  alert("Pantry saved!");
+}
+
+function normalizeIngredient(name){
+  return name.toLowerCase().replace(/[^a-z ]/g,"").trim();
+}
+
+async function fetchRecipe(){
+  const url = document.getElementById("recipeUrl").value;
+  if (!url) return alert("Please enter a URL");
+  const res = await fetch(`/.netlify/functions/fetch-recipe?url=${encodeURIComponent(url)}`);
+  const html = await res.text();
+  // Simple example: placeholder parse
+  let ingredients = ["1 cup flour","2 tbsp sugar","1 tsp salt","200g butter"];
+  // Filter out pantry
+  const filtered = ingredients.filter(ing => !pantryList.includes(normalizeIngredient(ing)));
+  const ul = document.getElementById("shoppingList");
+  ul.innerHTML = "";
+  filtered.forEach(ing => {
+    const li = document.createElement("li");
+    li.textContent = ing;
+    ul.appendChild(li);
+  });
+}
+</script>
+</body>
+</html>
